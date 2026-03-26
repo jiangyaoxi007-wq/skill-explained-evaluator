@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>competitor-analysis-evaluator · Skill 解析</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+    background: #f0f4f8;
+    color: #1e293b;
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+  }
+  .page { max-width: 960px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 55%, #7c3aed 100%);
+    border-radius: 16px;
+    padding: 40px 48px;
+    margin-bottom: 24px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: ''; position: absolute; top: -50px; right: -30px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .header::after {
+    content: ''; position: absolute; bottom: -70px; left: 22%;
+    width: 320px; height: 320px; border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .header-badges { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.9); position: relative; z-index: 1;
+  }
+  .header h1 {
+    font-size: 30px; font-weight: 700; letter-spacing: -0.5px;
+    margin-bottom: 12px; position: relative; z-index: 1; line-height: 1.2;
+  }
+  .header h1 .skill-name { color: #c4b5fd; }
+  .header-desc {
+    font-size: 17px; line-height: 1.6; color: rgba(255,255,255,0.85);
+    max-width: 680px; position: relative; z-index: 1;
+  }
+  .header-principle {
+    margin-top: 16px; padding: 12px 16px;
+    background: rgba(255,255,255,0.1); border-left: 3px solid #a78bfa;
+    border-radius: 6px; font-size: 14px; color: rgba(255,255,255,0.9);
+    font-style: italic; position: relative; z-index: 1;
+  }
+
+  /* ── Section ── */
+  .section {
+    background: white; border-radius: 12px; padding: 32px 40px;
+    margin-bottom: 20px; border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; padding-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .section-icon {
+    width: 40px; height: 40px; border-radius: 10px; background: #f5f3ff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .section-title { font-size: 20px; font-weight: 600; color: #0f172a; }
+  .section-subtitle { font-size: 14px; color: #64748b; margin-top: 2px; }
+
+  /* ── Tags ── */
+  .trigger-group { margin-bottom: 20px; }
+  .trigger-group-label {
+    font-size: 12px; font-weight: 700; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+  .tag-kw  { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+  .tag-yes { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .tag-no  { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+  /* ── Mechansim 4-grid ── */
+  .mechanism-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  .mcard {
+    background: #fafaf9; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px;
+  }
+  .mcard-label {
+    font-size: 11px; font-weight: 700; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px;
+  }
+  .mcard-body { font-size: 14px; color: #334155; line-height: 1.6; }
+
+  /* ── Flow ── */
+  .flow-label { font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 16px; }
+  .flow {
+    display: flex; align-items: center;
+    padding: 16px 0; overflow-x: auto; justify-content: center; gap: 0;
+  }
+  .fnode { display: flex; flex-direction: column; align-items: center; gap: 7px; flex-shrink: 0; min-width: 78px; max-width: 96px; }
+  .fcirc {
+    width: 50px; height: 50px; border-radius: 50%;
+    background: linear-gradient(135deg, #4338ca, #7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: white;
+    box-shadow: 0 3px 10px rgba(67,56,202,0.35);
+  }
+  .flabel { font-size: 11px; font-weight: 500; color: #475569; text-align: center; line-height: 1.3; }
+  .farrow { flex-shrink: 0; color: #cbd5e1; font-size: 18px; padding: 0 4px; margin-bottom: 16px; }
+
+  /* ── Score dimensions ── */
+  .dims { display: flex; flex-direction: column; gap: 16px; }
+  .dim {
+    display: flex; gap: 18px; align-items: flex-start;
+    background: #fafaf9; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 20px 22px; transition: border-color .2s;
+  }
+  .dim:hover { border-color: #c4b5fd; }
+  .dim-ring {
+    flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, #4338ca, #7c3aed);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: white; gap: 0;
+    box-shadow: 0 3px 10px rgba(67,56,202,0.3);
+  }
+  .dim-ring-num { font-size: 18px; font-weight: 800; line-height: 1; }
+  .dim-ring-den { font-size: 10px; opacity: 0.75; }
+  .dim-body { flex: 1; }
+  .dim-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+  .dim-desc { font-size: 13px; color: #475569; line-height: 1.55; margin-bottom: 12px; }
+
+  /* scoring tiers */
+  .tiers { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .tier { display: flex; gap: 10px; align-items: baseline; }
+  .tier-range { font-size: 12px; font-weight: 700; color: #4338ca; min-width: 56px; flex-shrink: 0; }
+  .tier-desc { font-size: 12px; color: #475569; line-height: 1.4; }
+
+  /* signals */
+  .signals { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sig {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 5px; font-size: 12px; font-weight: 500;
+  }
+  .sig-yes { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .sig-no  { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+  /* ── Grade table ── */
+  .grade-table { width: 100%; border-collapse: collapse; }
+  .grade-table th {
+    background: #f5f3ff; color: #5b21b6; font-size: 13px; font-weight: 700;
+    padding: 10px 16px; text-align: left; border-bottom: 2px solid #ddd6fe;
+  }
+  .grade-table td {
+    padding: 10px 16px; font-size: 13px; color: #334155;
+    border-bottom: 1px solid #f1f5f9; vertical-align: top; line-height: 1.5;
+  }
+  .grade-table tr:last-child td { border-bottom: none; }
+  .grade-pill { display: inline-block; padding: 3px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; }
+  .g5 { background: #f0fdf4; color: #15803d; }
+  .g4 { background: #eff6ff; color: #1d4ed8; }
+  .g3 { background: #fefce8; color: #854d0e; }
+  .g2 { background: #fff7ed; color: #c2410c; }
+  .g1 { background: #fef2f2; color: #b91c1c; }
+
+  /* ── Steps ── */
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step {
+    display: flex; gap: 18px;
+    background: #fafaf9; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 20px 22px; transition: border-color .2s;
+  }
+  .step:hover { border-color: #c4b5fd; box-shadow: 0 4px 14px rgba(67,56,202,.07); }
+  .step-num {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #4338ca, #7c3aed); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; margin-top: 2px;
+    box-shadow: 0 2px 8px rgba(67,56,202,.3);
+  }
+  .step-body { flex: 1; }
+  .step-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+  .step-desc { font-size: 13px; color: #475569; line-height: 1.6; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
+  .chip-g { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .chip-y { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+  .chip-p { background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; }
+
+  /* ── Special scenarios ── */
+  .scenarios { display: flex; flex-direction: column; gap: 12px; }
+  .scenario-card {
+    background: #fafaf9; border: 1px solid #e2e8f0; border-left: 4px solid #818cf8;
+    border-radius: 8px; padding: 16px 20px;
+  }
+  .scenario-title { font-size: 14px; font-weight: 700; color: #1e1b4b; margin-bottom: 6px; }
+  .scenario-desc { font-size: 13px; color: #475569; line-height: 1.55; }
+
+  /* ── Tools ── */
+  .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .tool-card {
+    background: #fafaf9; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 16px 18px; display: flex; align-items: flex-start; gap: 12px;
+    transition: border-color .2s;
+  }
+  .tool-card:hover { border-color: #c4b5fd; }
+  .tool-ico { font-size: 26px; flex-shrink: 0; }
+  .tool-name { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+  .tool-desc { font-size: 12px; color: #64748b; line-height: 1.4; }
+  .pill-req { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .pill-opt { display: inline-block; background: #f0fdf4; color: #166534; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin-top: 4px; }
+
+  /* ── Output ── */
+  .output-pre {
+    background: #1e1b4b; border-radius: 10px; padding: 18px 22px;
+    color: #e0e7ff; font-family: 'SF Mono','Monaco','Cascadia Code',monospace;
+    font-size: 13px; line-height: 1.8; margin-bottom: 16px;
+  }
+  .oc { color: #6366f1; }
+  .oh { color: #a5b4fc; font-weight: 600; }
+  .ov { color: #c4b5fd; }
+  .output-formats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ofmt {
+    display: flex; align-items: center; gap: 8px;
+    background: #f5f3ff; border: 1px solid #ddd6fe;
+    border-radius: 8px; padding: 9px 14px;
+    font-size: 13px; color: #5b21b6; font-weight: 500;
+  }
+
+  /* ── Warnings ── */
+  .warnings { display: flex; flex-direction: column; gap: 12px; }
+  .warn {
+    display: flex; gap: 14px;
+    background: #fffbeb; border: 1px solid #fde68a;
+    border-left: 4px solid #f59e0b; border-radius: 8px; padding: 14px 18px;
+  }
+  .warn-ico { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .warn-title { font-size: 14px; font-weight: 700; color: #92400e; margin-bottom: 4px; }
+  .warn-desc { font-size: 13px; color: #78350f; line-height: 1.5; }
+
+  /* ── Footer ── */
+  .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; }
+  .footer strong { color: #64748b; }
+  code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #475569; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ══ HEADER ══ -->
+  <header class="header">
+    <div class="header-badges">
+      <span class="badge">🧩 Skill</span>
+      <span class="badge">🎯 评测 · 评审</span>
+      <span class="badge">🎨 设计师视角</span>
+    </div>
+    <h1>解析 · <span class="skill-name">competitor-analysis-evaluator</span></h1>
+    <p class="header-desc">从产品体验设计师视角，用 5 个维度对竞品分析报告打分（满分 100），帮助识别报告价值与改进方向。</p>
+    <div class="header-principle">
+      核心原则：好的竞品分析报告不在于全面，而在于「有洞察、可落地、能启发设计决策」。评测的目的不是挑刺，而是帮助看到优势和改进空间。
+    </div>
+  </header>
+
+  <!-- ══ TRIGGER SCENARIOS ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">⚡</div>
+      <div>
+        <div class="section-title">触发场景</div>
+        <div class="section-subtitle">什么情况下应该使用这个技能</div>
+      </div>
+    </div>
+
+    <div class="trigger-group">
+      <div class="trigger-group-label">触发关键词</div>
+      <div class="tags">
+        <span class="tag tag-kw">评测竞品分析</span>
+        <span class="tag tag-kw">给这份竞品分析打分</span>
+        <span class="tag tag-kw">review 竞品报告</span>
+        <span class="tag tag-kw">这份竞品分析写得好不好</span>
+        <span class="tag tag-kw">帮我评估竞品分析质量</span>
+        <span class="tag tag-kw">evaluate this competitor analysis</span>
+        <span class="tag tag-kw">竞品分析报告评审</span>
+        <span class="tag tag-kw">check competitor analysis quality</span>
+      </div>
+    </div>
+
+    <div class="trigger-group">
+      <div class="trigger-group-label">适用情境</div>
+      <div class="tags">
+        <span class="tag tag-yes">用户分享了一份竞品分析报告并想要反馈</span>
+        <span class="tag tag-yes">想知道报告的洞察深度够不够</span>
+        <span class="tag tag-yes">对比两份竞品分析哪份更好</span>
+        <span class="tag tag-yes">想改进某份低质量竞品分析</span>
+        <span class="tag tag-yes">团队评审竞品分析文档质量</span>
+      </div>
+    </div>
+
+    <div class="trigger-group" style="margin-bottom:0">
+      <div class="trigger-group-label">不适用情境</div>
+      <div class="tags">
+        <span class="tag tag-no">执行竞品分析（用 competitor-analysis 技能）</span>
+        <span class="tag tag-no">分析技术实现 / 商业模式</span>
+        <span class="tag tag-no">只说"帮我分析竞品"，没有提供报告内容</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ MECHANISM ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">🔧</div>
+      <div>
+        <div class="section-title">工作原理</div>
+        <div class="section-subtitle">核心机制与设计逻辑</div>
+      </div>
+    </div>
+
+    <div class="mechanism-grid">
+      <div class="mcard">
+        <div class="mcard-label">核心问题</div>
+        <div class="mcard-body">竞品分析质量参差不齐，读完一份报告难以判断「它到底好不好、哪里可以更好」，缺少客观标准。</div>
+      </div>
+      <div class="mcard">
+        <div class="mcard-label">解决思路</div>
+        <div class="mcard-body">用 5 个维度 × 20 分的评分量表，将主观感受转为可量化的维度得分，每维度附评分档位描述和判断信号。</div>
+      </div>
+      <div class="mcard">
+        <div class="mcard-label">关键假设</div>
+        <div class="mcard-body">被评测的是从「设计师体验视角」出发的竞品分析，而非商业分析、技术分析或市场调研报告。</div>
+      </div>
+      <div class="mcard">
+        <div class="mcard-label">评测导向</div>
+        <div class="mcard-body">建设性而非批判性；先说亮点再说改进；以「设计师对设计师」同行视角沟通，不居高临下。</div>
+      </div>
+    </div>
+
+    <div class="flow-label">评测执行流程</div>
+    <div class="flow">
+      <div class="fnode"><div class="fcirc">📥</div><div class="flabel">收到报告</div></div>
+      <div class="farrow">→</div>
+      <div class="fnode"><div class="fcirc">👀</div><div class="flabel">通读整份报告</div></div>
+      <div class="farrow">→</div>
+      <div class="fnode"><div class="fcirc">📊</div><div class="flabel">逐维度打分</div></div>
+      <div class="farrow">→</div>
+      <div class="fnode"><div class="fcirc">📝</div><div class="flabel">生成评测报告</div></div>
+      <div class="farrow">→</div>
+      <div class="fnode"><div class="fcirc">💬</div><div class="flabel">询问是否改写</div></div>
+    </div>
+  </section>
+
+  <!-- ══ SCORING DIMENSIONS ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">📐</div>
+      <div>
+        <div class="section-title">5 个评分维度</div>
+        <div class="section-subtitle">每个维度 0–20 分，总分 100 分</div>
+      </div>
+    </div>
+
+    <div class="dims">
+
+      <!-- D1 -->
+      <div class="dim">
+        <div class="dim-ring"><span class="dim-ring-num">20</span><span class="dim-ring-den">分</span></div>
+        <div class="dim-body">
+          <div class="dim-title">💡 洞察深度（Insight Depth）</div>
+          <div class="dim-desc">报告是否超越表面描述，揭示竞品背后的设计决策逻辑，让读者产生「原来如此」的感受。</div>
+          <div class="tiers">
+            <div class="tier"><span class="tier-range">18–20</span><span class="tier-desc">有独特视角和深层分析，能揭示竞品设计决策逻辑</span></div>
+            <div class="tier"><span class="tier-range">13–17</span><span class="tier-desc">分析较深入，不只陈述事实，有一定推理和解读</span></div>
+            <div class="tier"><span class="tier-range">8–12</span><span class="tier-desc">停留在描述层面，能说清「是什么」但缺少「为什么」</span></div>
+            <div class="tier"><span class="tier-range">0–7</span><span class="tier-desc">流于表面，大量复制功能列表或官方文档</span></div>
+          </div>
+          <div class="signals">
+            <span class="sig sig-yes">✅ 推断了设计意图</span>
+            <span class="sig sig-yes">✅ 对比竞品说明了处理差异</span>
+            <span class="sig sig-no">❌ 无分析的功能列表</span>
+            <span class="sig sig-no">❌ 直接引用官方文案</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- D2 -->
+      <div class="dim">
+        <div class="dim-ring"><span class="dim-ring-num">20</span><span class="dim-ring-den">分</span></div>
+        <div class="dim-body">
+          <div class="dim-title">🎯 可操作性（Actionability）</div>
+          <div class="dim-desc">报告的洞察能否直接指导设计决策，每个洞察是否附有「对我们的具体启示」。</div>
+          <div class="tiers">
+            <div class="tier"><span class="tier-range">18–20</span><span class="tier-desc">每个洞察有明确的「可以做什么」，落到具体场景</span></div>
+            <div class="tier"><span class="tier-range">13–17</span><span class="tier-desc">有一些可操作建议，但部分停留在「值得学习」</span></div>
+            <div class="tier"><span class="tier-range">8–12</span><span class="tier-desc">分析和建议分离，读完仍不知该怎么做</span></div>
+            <div class="tier"><span class="tier-range">0–7</span><span class="tier-desc">纯描述，没有任何建议或启示</span></div>
+          </div>
+          <div class="signals">
+            <span class="sig sig-yes">✅ 建议落到具体功能/场景</span>
+            <span class="sig sig-yes">✅ 指向下一版本优先级</span>
+            <span class="sig sig-no">❌ "值得学习"（无具体方向）</span>
+            <span class="sig sig-no">❌ "提升用户体验"（过于笼统）</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- D3 -->
+      <div class="dim">
+        <div class="dim-ring"><span class="dim-ring-num">20</span><span class="dim-ring-den">分</span></div>
+        <div class="dim-body">
+          <div class="dim-title">🗂️ 分析框架（Analysis Framework）</div>
+          <div class="dim-desc">报告结构是否清晰、有方法论支撑；至少覆盖以下 3 项：第一印象 / 核心流程 / 视觉要素 / 交互设计 / 亮点 / 痛点 / 启示。</div>
+          <div class="tiers">
+            <div class="tier"><span class="tier-range">18–20</span><span class="tier-desc">有完整分析框架，多维度覆盖，逻辑自洽</span></div>
+            <div class="tier"><span class="tier-range">13–17</span><span class="tier-desc">结构基本清晰，维度覆盖较全但深度不均</span></div>
+            <div class="tier"><span class="tier-range">8–12</span><span class="tier-desc">结构松散，想到哪写到哪</span></div>
+            <div class="tier"><span class="tier-range">0–7</span><span class="tier-desc">没有明显框架，内容零散</span></div>
+          </div>
+          <div class="signals">
+            <span class="sig sig-yes">✅ 覆盖≥3个分析维度</span>
+            <span class="sig sig-yes">✅ 逻辑自洽</span>
+            <span class="sig sig-no">❌ 想到哪写到哪</span>
+            <span class="sig sig-no">❌ 缺乏系统性</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- D4 -->
+      <div class="dim">
+        <div class="dim-ring"><span class="dim-ring-num">20</span><span class="dim-ring-den">分</span></div>
+        <div class="dim-body">
+          <div class="dim-title">⚖️ 客观性（Objectivity）</div>
+          <div class="dim-desc">评价是否基于用户体验事实而非主观偏好；能承认竞品优点，对不足也给出理性分析。</div>
+          <div class="tiers">
+            <div class="tier"><span class="tier-range">18–20</span><span class="tier-desc">评价基于操作路径事实，能客观承认优缺点</span></div>
+            <div class="tier"><span class="tier-range">13–17</span><span class="tier-desc">基本客观，但偶有主观表述</span></div>
+            <div class="tier"><span class="tier-range">8–12</span><span class="tier-desc">明显受个人偏好影响，缺少用户视角</span></div>
+            <div class="tier"><span class="tier-range">0–7</span><span class="tier-desc">充满主观判断，过度贬低或无端吹捧</span></div>
+          </div>
+          <div class="signals">
+            <span class="sig sig-yes">✅ 基于用户操作路径事实</span>
+            <span class="sig sig-yes">✅ 既说优点也说不足</span>
+            <span class="sig sig-no">❌ "这个设计很丑/好看"（无依据）</span>
+            <span class="sig sig-no">❌ 只挑毛病或只说好话</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- D5 -->
+      <div class="dim">
+        <div class="dim-ring"><span class="dim-ring-num">20</span><span class="dim-ring-den">分</span></div>
+        <div class="dim-body">
+          <div class="dim-title">✂️ 精简聚焦（Conciseness）</div>
+          <div class="dim-desc">报告是否字字珠玑，核心洞察突出；Top 3 亮点/痛点是否明确可辨。</div>
+          <div class="tiers">
+            <div class="tier"><span class="tier-range">18–20</span><span class="tier-desc">每个段落有独立价值，Top3 亮点/痛点明确</span></div>
+            <div class="tier"><span class="tier-range">13–17</span><span class="tier-desc">整体精简，但有部分信息重复</span></div>
+            <div class="tier"><span class="tier-range">8–12</span><span class="tier-desc">内容冗长，核心洞察被大量铺垫掩盖</span></div>
+            <div class="tier"><span class="tier-range">0–7</span><span class="tier-desc">信息爆炸，读完不知道重点是什么</span></div>
+          </div>
+          <div class="signals">
+            <span class="sig sig-yes">✅ Top3 亮点/痛点清晰</span>
+            <span class="sig sig-yes">✅ 核心洞察突出</span>
+            <span class="sig sig-no">❌ 大量铺垫掩盖重点</span>
+            <span class="sig sig-no">❌ 分不清主次</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dims -->
+  </section>
+
+  <!-- ══ GRADE TABLE ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">🏆</div>
+      <div>
+        <div class="section-title">评级对照表</div>
+        <div class="section-subtitle">总分对应报告等级与后续行动建议</div>
+      </div>
+    </div>
+    <table class="grade-table">
+      <thead>
+        <tr><th>评级</th><th>分数</th><th>含义</th><th>后续行动</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="grade-pill g5">⭐⭐⭐⭐⭐ 卓越</span></td>
+          <td>90–100</td>
+          <td>有独特洞察，可操作性强，框架完整</td>
+          <td>直接作为团队参考范本</td>
+        </tr>
+        <tr>
+          <td><span class="grade-pill g4">⭐⭐⭐⭐ 优秀</span></td>
+          <td>75–89</td>
+          <td>分析扎实，有少量改进空间</td>
+          <td>针对最低分维度小幅优化</td>
+        </tr>
+        <tr>
+          <td><span class="grade-pill g3">⭐⭐⭐ 良好</span></td>
+          <td>60–74</td>
+          <td>基本框架有，洞察深度或可操作性不足</td>
+          <td>重点补充洞察深度或启示部分</td>
+        </tr>
+        <tr>
+          <td><span class="grade-pill g2">⭐⭐ 待改进</span></td>
+          <td>45–59</td>
+          <td>停留在描述层，缺少设计师视角</td>
+          <td>逐维度补写，优先洞察和可操作性</td>
+        </tr>
+        <tr>
+          <td><span class="grade-pill g1">⭐ 重写</span></td>
+          <td>&lt;45</td>
+          <td>几乎无设计分析价值，大量功能列表</td>
+          <td>建议从头重写，可调用 competitor-analysis 重新分析</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ══ STEPS ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">📋</div>
+      <div>
+        <div class="section-title">执行步骤</div>
+        <div class="section-subtitle">从收到报告到输出评测结果的完整流程</div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">阅读并理解报告</div>
+          <div class="step-desc">通读整份竞品分析，掌握：覆盖了哪些竞品、主要分析维度有哪些、有没有清晰的结论和建议。如果用户只分享了部分内容（截图 / 某章节），先声明：「我看到的是报告的 [部分]，以下评测基于现有内容，欢迎补充完整报告。」</div>
+          <div class="chips">
+            <span class="chip chip-p">📌 产出：对报告结构和内容的整体把握</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">逐维度打分（附原文证据）</div>
+          <div class="step-desc">对 5 个维度各打 0–20 分。每个分数必须引用报告中的具体段落或语句作为佐证，对照判断信号（✅/❌）决定所处档位，参考档位描述给出分值。</div>
+          <div class="chips">
+            <span class="chip chip-g">✅ 产出：5个维度分数 + 原文引用证据</span>
+            <span class="chip chip-y">⚠ 注意：不能凭印象打分，必须有具体原文支撑</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">生成结构化评测报告</div>
+          <div class="step-desc">按固定格式输出：总分表格 → 评级 → 亮点 Top3（含引用）→ 改进空间 Top3（按优先级，含具体建议）→ 一句话总结（20 字以内）。</div>
+          <div class="chips">
+            <span class="chip chip-g">✅ 产出：Markdown 格式评测报告</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">询问是否改写低分维度</div>
+          <div class="step-desc">评测结束后主动询问：「需要我帮你重写 [得分最低的维度] 吗？」 如果用户同意，基于现有报告内容针对性改写该维度段落，使其达到更高档位，而不是推倒重来。</div>
+          <div class="chips">
+            <span class="chip chip-g">✅ 闭环：评测 → 改进建议 → 可选改写</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SPECIAL SCENARIOS ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">🔀</div>
+      <div>
+        <div class="section-title">特殊场景处理</div>
+        <div class="section-subtitle">三种变体情形的应对方式</div>
+      </div>
+    </div>
+    <div class="scenarios">
+      <div class="scenario-card">
+        <div class="scenario-title">📄 报告不完整时</div>
+        <div class="scenario-desc">用户只分享截图、某章节或摘要。先声明评测范围，然后正常评测可见内容，「分析框架」维度可酌情减少扣分。</div>
+      </div>
+      <div class="scenario-card">
+        <div class="scenario-title">⚖️ 对比两份报告时</div>
+        <div class="scenario-desc">分别对两份报告各自完整评测，最后追加「对比总结」：哪份整体更优、各自最大优势是什么、如何结合两者优点。</div>
+      </div>
+      <div class="scenario-card">
+        <div class="scenario-title">✏️ 用户想改进报告时</div>
+        <div class="scenario-desc">评测完成后询问是否需要改写。若同意，在现有基础上针对低分维度升档——不推倒重来，而是像 code review 后的局部修改。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ TOOLS ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">🛠️</div>
+      <div>
+        <div class="section-title">工具依赖</div>
+        <div class="section-subtitle">此技能主要依赖 AI 推理能力，外部工具极少</div>
+      </div>
+    </div>
+    <div class="tools-grid">
+      <div class="tool-card">
+        <div class="tool-ico">🧠</div>
+        <div>
+          <div class="tool-name">AI 分析推理</div>
+          <div class="tool-desc">按 5 维度量表阅读报告并打分，是整个技能的主体</div>
+          <span class="pill-req">必须</span>
+        </div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-ico">📄</div>
+        <div>
+          <div class="tool-name">用户提供的报告</div>
+          <div class="tool-desc">文字、截图、文件均可；是评测的唯一输入</div>
+          <span class="pill-req">必须</span>
+        </div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-ico">🎯</div>
+        <div>
+          <div class="tool-name">competitor-analysis</div>
+          <div class="tool-desc">当报告评分极低（&lt;45）并建议重写时，可调用此技能重新执行分析</div>
+          <span class="pill-opt">按需调用</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ OUTPUT ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">📦</div>
+      <div>
+        <div class="section-title">输出产物</div>
+        <div class="section-subtitle">评测后的标准交付格式</div>
+      </div>
+    </div>
+    <div class="output-pre">
+<span class="oc">## 竞品分析报告评测</span>
+
+<span class="oh">### 📊 总体评分</span>
+<span class="ov">| 维度     | 得分 | 满分 |
+|----------|------|------|
+| 洞察深度 |  15  |  20  |
+| 可操作性 |  12  |  20  |
+| 分析框架 |  17  |  20  |
+| 客观性   |  16  |  20  |
+| 精简聚焦 |  14  |  20  |
+| **总分** | **74**| **100**|</span>
+
+<span class="oh">评级：⭐⭐⭐ 良好 (60-74)</span>
+
+<span class="oh">### ✅ 报告亮点（Top 3）</span>
+<span class="oc">1. 框架完整，覆盖了信息架构、交互细节、视觉设计三个维度
+2. 洞察有意图推断，如「侧边栏体现了对频繁切换场景的预判」
+3. 亮点/痛点各 3 条且聚焦</span>
+
+<span class="oh">### 🔧 改进空间（Top 3，按优先级）</span>
+<span class="oc">1. **可操作性偏低**：建议停留在"值得借鉴"，未落到具体场景
+2. **痛点分析缺深度**：描述了现象但未推断设计意图
+3. 部分章节存在信息重复</span>
+    </div>
+    <div class="output-formats">
+      <div class="ofmt">📊 评分表（Markdown）</div>
+      <div class="ofmt">⭐ 等级评定</div>
+      <div class="ofmt">✅ 亮点 Top 3</div>
+      <div class="ofmt">🔧 改进建议 Top 3</div>
+      <div class="ofmt">💡 一句话总结（20字内）</div>
+    </div>
+  </section>
+
+  <!-- ══ WARNINGS ══ -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-icon">⚠️</div>
+      <div>
+        <div class="section-title">局限与注意</div>
+        <div class="section-subtitle">边界条件与常见易错点</div>
+      </div>
+    </div>
+    <div class="warnings">
+      <div class="warn">
+        <div class="warn-ico">⚠️</div>
+        <div>
+          <div class="warn-title">仅适用于「设计体验视角」的竞品分析</div>
+          <div class="warn-desc">如果被评测的报告是商业分析、技术架构分析或市场调研，这套 5 维度评分标准不适用，应换用对应领域的评测框架。</div>
+        </div>
+      </div>
+      <div class="warn">
+        <div class="warn-ico">⚠️</div>
+        <div>
+          <div class="warn-title">每个维度的分数必须有原文证据支撑</div>
+          <div class="warn-desc">不能凭整体印象打分。「整体感觉不错」不能给高分，报告较短也不代表精简聚焦得分高，必须引用具体段落作为评分依据。</div>
+        </div>
+      </div>
+      <div class="warn">
+        <div class="warn-ico">⚠️</div>
+        <div>
+          <div class="warn-title">评测语气必须建设性、具体</div>
+          <div class="warn-desc">指出问题时必须给出具体改进方向，不能只说「这里不够好」。应采用「设计师对设计师」同行视角，先说亮点再说改进空间。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ FOOTER ══ -->
+  <footer class="footer">
+    <strong>技能路径：</strong>
+    <code>~/.codeflicker/skills/competitor-analysis-evaluator/SKILL.md</code>
+    &nbsp;·&nbsp;
+    由 <strong>skill-explainer</strong> 解析生成于 2026-03-26
+  </footer>
+
+</div>
+</body>
+</html>
